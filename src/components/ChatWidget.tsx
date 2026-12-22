@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PaperPlaneTilt, Robot, User, ArrowsClockwise } from '@phosphor-icons/react';
+import ReactMarkdown from 'react-markdown';
 
 interface Message {
   id: string;
@@ -103,7 +104,7 @@ export default function ChatWidget({ open }: ChatWidgetProps) {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed right-0 top-14 z-30 flex h-[calc(100vh-3.5rem)] w-80 flex-col border-l border-border bg-surface shadow-2xl"
+          className="fixed right-0 top-14 z-30 flex h-[calc(100vh-3.5rem)] w-full sm:w-80 flex-col border-l border-border bg-surface shadow-2xl"
         >
           {/* Chat header */}
           <div className="flex items-center gap-2 border-b border-border px-4 py-3">
@@ -140,13 +141,33 @@ export default function ChatWidget({ open }: ChatWidgetProps) {
                   )}
                 </div>
                 <div
-                  className={`max-w-[220px] rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                  className={`rounded-xl px-3 py-2 text-xs leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-rappi text-white rounded-tr-sm'
-                      : 'bg-surface-hover text-text border border-border rounded-tl-sm'
+                      ? 'max-w-[220px] bg-rappi text-white rounded-tr-sm'
+                      : 'max-w-[260px] bg-surface-hover text-text border border-border rounded-tl-sm'
                   }`}
                 >
-                  {msg.content}
+                  {msg.role === 'user' ? msg.content : (
+                    <ReactMarkdown
+                      components={{
+                        h3: ({ children }) => <p className="font-semibold text-text mb-1">{children}</p>,
+                        h4: ({ children }) => <p className="font-medium text-text-dim mb-1">{children}</p>,
+                        strong: ({ children }) => <strong className="font-semibold text-text">{children}</strong>,
+                        ul: ({ children }) => <ul className="list-disc pl-4 space-y-0.5 my-1">{children}</ul>,
+                        li: ({ children }) => <li>{children}</li>,
+                        p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
+                        table: ({ children }) => (
+                          <div className="overflow-x-auto my-1">
+                            <table className="text-[10px] border-collapse w-full">{children}</table>
+                          </div>
+                        ),
+                        th: ({ children }) => <th className="border border-border px-1.5 py-0.5 text-left font-semibold bg-bg">{children}</th>,
+                        td: ({ children }) => <td className="border border-border px-1.5 py-0.5">{children}</td>,
+                      }}
+                    >
+                      {msg.content}
+                    </ReactMarkdown>
+                  )}
                 </div>
               </div>
             ))}

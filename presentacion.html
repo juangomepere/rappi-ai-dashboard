@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rappi AI Dashboard — Prueba Técnica 2026</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --rappi: #FF441F;
+    --rappi-dim: rgba(255,68,31,0.09);
+    --rappi-border: rgba(255,68,31,0.3);
+    --bg: #ffffff;
+    --surface: #f4f4f5;
+    --surface2: #e4e4e7;
+    --border: rgba(0,0,0,0.09);
+    --text: #09090b;
+    --dim: #71717a;
+    --dim2: #a1a1aa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  .deck { width: 100vw; height: 100vh; position: relative; }
+
+  /* ── Slide transitions ── */
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 48px 64px 36px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .38s ease, transform .38s cubic-bezier(.4,0,.2,1);
+    transform: translateX(48px);
+  }
+  .slide.active      { opacity: 1; pointer-events: all; transform: translateX(0); }
+  .slide.exit-left   { opacity: 0; transform: translateX(-48px); }
+  .slide.exit-right  { opacity: 0; transform: translateX(48px); }
+  .slide.from-left   { transform: translateX(-48px); }
+
+  /* ── Progress bar ── */
+  .progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: var(--rappi); z-index: 100;
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── Logo chip ── */
+  .logo-chip {
+    position: fixed; top: 24px; left: 36px;
+    display: flex; align-items: center; gap: 8px; z-index: 100;
+  }
+  .logo-circle {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--rappi);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; color: white;
+  }
+  .logo-label { font-size: 13px; font-weight: 600; color: var(--dim); }
+
+  .slide-num-chip {
+    position: fixed; top: 24px; right: 36px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--dim2); letter-spacing: .08em; z-index: 100;
+  }
+
+  /* ── Nav ── */
+  .nav {
+    position: fixed; bottom: 28px; right: 36px;
+    display: flex; align-items: center; gap: 10px; z-index: 100;
+  }
+  .nav-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--dim); cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .18s; line-height: 1;
+  }
+  .nav-btn:hover:not(:disabled) { border-color: var(--rappi); color: var(--rappi); background: var(--rappi-dim); }
+  .nav-btn:disabled { opacity: .3; cursor: default; }
+  .slide-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--dim); min-width: 36px; text-align: center;
+  }
+
+  /* ── Keyboard hint ── */
+  .kbd-hint {
+    position: fixed; bottom: 32px; left: 36px;
+    font-size: 10px; color: var(--dim2); font-family: 'JetBrains Mono', monospace;
+    display: flex; gap: 10px; align-items: center; z-index: 100;
+  }
+  .kbd {
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 2px 7px; font-size: 10px; background: var(--surface);
+  }
+
+  /* ── Shared ── */
+  .slide-header { margin-bottom: 28px; }
+  .slide-tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--rappi); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .slide-title { font-size: 46px; font-weight: 800; letter-spacing: -.025em; line-height: 1.08; }
+  .slide-title .accent { color: var(--rappi); }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px;
+  }
+
+  .tag {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: 10px; font-weight: 600; letter-spacing: .04em;
+    background: var(--rappi-dim); color: var(--rappi);
+    font-family: 'JetBrains Mono', monospace; border: 1px solid var(--rappi-border);
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--rappi);
+    background: var(--rappi-dim); padding: 1px 5px; border-radius: 4px;
+  }
+
+  /* ══════════════════════════════
+     SLIDE 1 — PORTADA
+  ══════════════════════════════ */
+  .slide-cover {
+    justify-content: center; align-items: flex-start;
+    background: radial-gradient(ellipse 55% 55% at 85% 50%, rgba(255,68,31,.07) 0%, transparent 70%);
+  }
+  .cover-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 5px 14px; font-size: 11px; font-weight: 500;
+    color: var(--rappi); letter-spacing: .06em; text-transform: uppercase;
+    margin-bottom: 24px; background: var(--rappi-dim);
+  }
+  .cover-eyebrow span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--rappi);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  .cover-title {
+    font-size: 66px; font-weight: 900; line-height: 1.0;
+    letter-spacing: -.03em; max-width: 680px;
+  }
+  .cover-title .accent { color: var(--rappi); }
+  .cover-subtitle {
+    margin-top: 18px; font-size: 17px; color: var(--dim);
+    font-weight: 400; max-width: 480px; line-height: 1.65;
+  }
+  .cover-meta { margin-top: 44px; display: flex; gap: 36px; }
+  .meta-item { display: flex; flex-direction: column; gap: 4px; }
+  .meta-label { font-size: 10px; color: var(--dim2); letter-spacing: .08em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+  .meta-val { font-size: 14px; font-weight: 600; }
+  .cover-art {
+    position: absolute; right: -40px; top: 50%; transform: translateY(-50%);
+    width: 460px; height: 460px; border-radius: 50%;
+    border: 1px solid rgba(255,68,31,.12);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cover-art::before {
+    content: ''; position: absolute; inset: 24px; border-radius: 50%;
+    border: 1px solid rgba(255,68,31,.08);
+  }
+  .cover-art::after {
+    content: ''; position: absolute; inset: 64px; border-radius: 50%;
+    border: 1px dashed rgba(255,68,31,.1);
+    animation: spin 20s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .cover-icon { font-size: 110px; }
+
+  /* ══════════════════════════════
+     SLIDE 2 — RETO
+  ══════════════════════════════ */
+  .challenge-body { display: flex; gap: 24px; flex: 1; min-height: 0; }
+  .challenge-left { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .challenge-right { width: 280px; }
+
+  .bullet-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px; flex: 1;
+  }
+  .bullet-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--rappi); margin-top: 5px; flex-shrink: 0;
+  }
+  .bullet-text { font-size: 15px; line-height: 1.65; color: var(--dim); }
+  .bullet-text strong { color: var(--text); font-weight: 600; }
+
+  .kpi-side {
+    height: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px 24px;
+    display: flex; flex-direction: column; justify-content: space-around; gap: 0;
+  }
+  .kpi-val { font-size: 40px; font-weight: 900; color: var(--rappi); line-height: 1; }
+  .kpi-label { font-size: 13px; color: var(--dim); margin-top: 4px; font-weight: 500; }
+  .kpi-divider { height: 1px; background: var(--border); }
+
+  /* ══════════════════════════════
+     SLIDE 3 — ARQUITECTURA
+  ══════════════════════════════ */
+  .arch-flow {
+    display: flex; align-items: center; justify-content: center; gap: 0; flex: 1;
+  }
+  .arch-node {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 18px 20px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px;
+    min-width: 110px; text-align: center;
+  }
+  .arch-node.hl { border-color: var(--rappi-border); background: var(--rappi-dim); }
+  .arch-icon { font-size: 28px; }
+  .arch-label { font-size: 14px; font-weight: 700; }
+  .arch-sub { font-size: 11px; color: var(--dim); font-family: 'JetBrains Mono', monospace; }
+
+  .arch-arrow { display: flex; flex-direction: column; align-items: center; padding: 0 6px; }
+  .arch-line {
+    width: 36px; height: 1px; background: var(--border); position: relative;
+  }
+  .arch-line::after {
+    content: '▶'; position: absolute; right: -6px; top: -7px;
+    font-size: 10px; color: var(--dim2);
+  }
+  .arch-alabel { font-size: 9px; color: var(--dim2); margin-top: 5px; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+  .arch-bottom { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 24px; }
+  .tech-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+  }
+  .tech-pill-icon { font-size: 20px; }
+  .tech-pill-name { font-size: 14px; font-weight: 700; }
+  .tech-pill-role { font-size: 12px; color: var(--dim); }
+
+  /* ══════════════════════════════
+     SLIDE 4 — DASHBOARD
+  ══════════════════════════════ */
+  .feature-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; flex: 1; }
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .feature-icon-wrap {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: var(--rappi-dim); display: flex; align-items: center;
+    justify-content: center; font-size: 18px; border: 1px solid var(--rappi-border);
+  }
+  .feature-name { font-size: 17px; font-weight: 700; }
+  .feature-desc { font-size: 13px; color: var(--dim); line-height: 1.6; flex: 1; }
+
+  /* ══════════════════════════════
+     SLIDE 5 — CHATBOT
+  ══════════════════════════════ */
+  .chat-flow { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .chat-step {
+    display: flex; align-items: center; gap: 24px;
+    padding: 20px 28px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; flex: 1;
+  }
+  .step-num {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1.5px solid var(--rappi); color: var(--rappi);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-size: 17px; font-weight: 700; margin-bottom: 5px; }
+  .step-desc { font-size: 13px; color: var(--dim); line-height: 1.6; }
+  .step-badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--rappi); background: var(--rappi-dim);
+    padding: 3px 10px; border-radius: 999px; border: 1px solid var(--rappi-border);
+    white-space: nowrap;
+  }
+
+  /* ══════════════════════════════
+     SLIDE 6 — HERRAMIENTAS AI
+  ══════════════════════════════ */
+  .ai-cards { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; flex: 1; }
+  .ai-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 22px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .ai-card-header { display: flex; align-items: center; gap: 12px; }
+  .ai-card-icon { font-size: 26px; }
+  .ai-card-name { font-size: 18px; font-weight: 700; }
+  .ai-card-type { font-size: 11px; color: var(--dim); font-family: 'JetBrains Mono', monospace; }
+  .ai-card-desc { font-size: 13px; color: var(--dim); line-height: 1.7; flex: 1; }
+  .ai-why {
+    padding: 10px 14px; background: var(--rappi-dim);
+    border-radius: 8px; border-left: 2px solid var(--rappi);
+  }
+  .ai-why-label { font-size: 10px; color: var(--rappi); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+  .ai-why-text { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  /* ══════════════════════════════
+     SLIDE 7 — DECISIONES
+  ══════════════════════════════ */
+  .decision-list { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .decision-item {
+    display: grid; grid-template-columns: 160px 1fr;
+    gap: 24px; padding: 16px 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; align-items: center; flex: 1;
+  }
+  .decision-tech { font-size: 18px; font-weight: 700; }
+  .decision-category { font-size: 11px; color: var(--dim); font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
+  .decision-reason { font-size: 14px; color: var(--dim); line-height: 1.7; }
+  .decision-reason strong { color: var(--text); }
+
+  /* ══════════════════════════════
+     SLIDE 8 — RESULTADOS
+  ══════════════════════════════ */
+  .results-top { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+  .result-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .result-num { font-size: 40px; font-weight: 900; color: var(--rappi); line-height: 1; }
+  .result-unit { font-size: 13px; color: var(--dim2); }
+  .result-label { font-size: 13px; color: var(--text); font-weight: 500; margin-top: 4px; }
+
+  .results-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .insight-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 16px 18px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 12px;
+  }
+  .insight-icon { font-size: 20px; flex-shrink: 0; }
+  .insight-text { font-size: 14px; color: var(--dim); line-height: 1.65; }
+  .insight-text strong { color: var(--text); }
+
+  /* ══════════════════════════════
+     SLIDE 9 — CIERRE
+  ══════════════════════════════ */
+  .close-slide {
+    justify-content: center; align-items: center; text-align: center;
+    background: radial-gradient(ellipse 50% 55% at 50% 50%, rgba(255,68,31,.06) 0%, transparent 70%);
+  }
+  .close-title { font-size: 64px; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; margin-bottom: 20px; }
+  .close-sub { font-size: 19px; color: var(--dim); max-width: 520px; line-height: 1.7; margin-bottom: 44px; }
+  .links-row { display: flex; gap: 14px; justify-content: center; }
+  .link-card {
+    padding: 14px 24px; border-radius: 14px;
+    display: flex; flex-direction: column; gap: 4px; min-width: 210px; text-align: left;
+  }
+  .link-card.primary { background: var(--rappi); }
+  .link-card.primary .link-card-label { color: rgba(255,255,255,.65); }
+  .link-card.primary .link-card-url { color: white; }
+  .link-card.secondary { background: var(--surface); border: 1px solid var(--border); }
+  .link-card.secondary .link-card-url { color: var(--text); }
+  .link-card-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; color: var(--dim); }
+  .link-card-url { font-size: 11.5px; font-weight: 600; font-family: 'JetBrains Mono', monospace; word-break: break-all; }
+  .close-footer { margin-top: 44px; font-size: 12px; color: var(--dim2); }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+<div class="logo-chip">
+  <div class="logo-circle">R</div>
+  <span class="logo-label">Rappi Engineering</span>
+</div>
+<div class="slide-num-chip" id="slideNumChip">01 / 09</div>
+
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: PORTADA -->
+  <div class="slide slide-cover active" data-index="0">
+    <div class="cover-eyebrow"><span></span>Prueba Técnica · AI Interns 2026</div>
+    <h1 class="cover-title">AI-Powered<br><span class="accent">Dashboard</span></h1>
+    <p class="cover-subtitle">Visualización de disponibilidad de tiendas + asistente conversacional con IA</p>
+    <div class="cover-meta">
+      <div class="meta-item">
+        <span class="meta-label">Stack</span>
+        <span class="meta-val">Next.js + n8n + Groq</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Deploy</span>
+        <span class="meta-val">Vercel</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">Dataset</span>
+        <span class="meta-val">201 CSVs · 11 días</span>
+      </div>
+    </div>
+    <div class="cover-art"><div class="cover-icon">🚀</div></div>
+  </div>
+
+  <!-- SLIDE 2: EL RETO -->
+  <div class="slide" data-index="1">
+    <div class="slide-header">
+      <div class="slide-tag">01 — Contexto</div>
+      <h2 class="slide-title">El <span class="accent">Reto</span></h2>
+    </div>
+    <div class="challenge-body">
+      <div class="challenge-left">
+        <div class="bullet-item">
+          <div class="bullet-dot"></div>
+          <div class="bullet-text"><strong>201 archivos CSV</strong> exportados de SignalFx con datos de monitoreo sintético de disponibilidad de tiendas Rappi</div>
+        </div>
+        <div class="bullet-item">
+          <div class="bullet-dot"></div>
+          <div class="bullet-text">Formato <strong>wide-format</strong>: 4 columnas estáticas + ~356 timestamps por fila, intervalos de 10 segundos</div>
+        </div>
+        <div class="bullet-item">
+          <div class="bullet-dot"></div>
+          <div class="bullet-text">Métrica <code>synthetic_monitoring_visible_stores</code>: contador <strong>acumulativo</strong>, no instantáneo — requería preprocesamiento cuidadoso</div>
+        </div>
+        <div class="bullet-item">
+          <div class="bullet-dot"></div>
+          <div class="bullet-text">Transformar datos crudos en <strong>insights accionables</strong> con un chatbot que entienda el contexto</div>
+        </div>
+      </div>
+      <div class="challenge-right">
+        <div class="kpi-side">
+          <div><div class="kpi-val">201</div><div class="kpi-label">Archivos CSV procesados</div></div>
+          <div class="kpi-divider"></div>
+          <div><div class="kpi-val">11,209</div><div class="kpi-label">Puntos de datos a 1 min</div></div>
+          <div class="kpi-divider"></div>
+          <div><div class="kpi-val">11</div><div class="kpi-label">Días analizados · Feb 2026</div></div>
+          <div class="kpi-divider"></div>
+          <div><div class="kpi-val">6.19M</div><div class="kpi-label">Pico máximo registrado</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: ARQUITECTURA -->
+  <div class="slide" data-index="2">
+    <div class="slide-header">
+      <div class="slide-tag">02 — Sistema</div>
+      <h2 class="slide-title"><span class="accent">Arquitectura</span> General</h2>
+    </div>
+    <div class="arch-flow">
+      <div class="arch-node">
+        <div class="arch-icon">📂</div>
+        <div class="arch-label">201 CSVs</div>
+        <div class="arch-sub">SignalFx export</div>
+      </div>
+      <div class="arch-arrow">
+        <div class="arch-line"></div>
+        <div class="arch-alabel">Node.js script</div>
+      </div>
+      <div class="arch-node">
+        <div class="arch-icon">⚙️</div>
+        <div class="arch-label">Process</div>
+        <div class="arch-sub">processed.json</div>
+      </div>
+      <div class="arch-arrow">
+        <div class="arch-line"></div>
+        <div class="arch-alabel">static file</div>
+      </div>
+      <div class="arch-node hl">
+        <div class="arch-icon">📊</div>
+        <div class="arch-label">Dashboard</div>
+        <div class="arch-sub">Next.js / Vercel</div>
+      </div>
+      <div class="arch-arrow">
+        <div class="arch-line"></div>
+        <div class="arch-alabel">POST webhook</div>
+      </div>
+      <div class="arch-node">
+        <div class="arch-icon">⚡</div>
+        <div class="arch-label">n8n</div>
+        <div class="arch-sub">AI Workflow</div>
+      </div>
+      <div class="arch-arrow">
+        <div class="arch-line"></div>
+        <div class="arch-alabel">Groq API</div>
+      </div>
+      <div class="arch-node">
+        <div class="arch-icon">🤖</div>
+        <div class="arch-label">LLM</div>
+        <div class="arch-sub">120B params</div>
+      </div>
+    </div>
+    <div class="arch-bottom">
+      <div class="tech-pill"><div class="tech-pill-icon">▲</div><div><div class="tech-pill-name">Next.js 16</div><div class="tech-pill-role">Frontend + SSG</div></div></div>
+      <div class="tech-pill"><div class="tech-pill-icon">📈</div><div><div class="tech-pill-name">Recharts</div><div class="tech-pill-role">Visualizaciones</div></div></div>
+      <div class="tech-pill"><div class="tech-pill-icon">⚡</div><div><div class="tech-pill-name">n8n Cloud</div><div class="tech-pill-role">AI Orchestrator</div></div></div>
+      <div class="tech-pill"><div class="tech-pill-icon">🎨</div><div><div class="tech-pill-name">Tailwind v4</div><div class="tech-pill-role">Estilos</div></div></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: DASHBOARD -->
+  <div class="slide" data-index="3">
+    <div class="slide-header">
+      <div class="slide-tag">03 — Componente 1</div>
+      <h2 class="slide-title">Dashboard de <span class="accent">Visualización</span></h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon-wrap">📊</div>
+        <div class="feature-name">KPI Cards</div>
+        <div class="feature-desc">4 métricas animadas: promedio global, pico máximo, mínimo histórico y total de puntos de datos.</div>
+        <span class="tag">AnimatedNumber</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-wrap">📉</div>
+        <div class="feature-name">Timeline Principal</div>
+        <div class="feature-desc">AreaChart con gradiente naranja, brush para zoom, tooltips personalizados y marcadores de anomalías.</div>
+        <span class="tag">Recharts AreaChart</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-wrap">🕐</div>
+        <div class="feature-name">Perfil Horario</div>
+        <div class="feature-desc">BarChart de 24 horas con promedio por hora COT. Barra pico destacada en naranja sólido.</div>
+        <span class="tag">GMT-0500 Colombia</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-wrap">📅</div>
+        <div class="feature-name">Comparación Diaria</div>
+        <div class="feature-desc">LineChart multi-día con una línea por día. Paleta de 11 colores, últimos 7 días visibles.</div>
+        <span class="tag">Day-over-Day</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-wrap">⚠️</div>
+        <div class="feature-name">Detección de Anomalías</div>
+        <div class="feature-desc">Z-score &gt; 2σ sobre la media. Anomalías deduplicadas por ventanas de 30 minutos.</div>
+        <span class="tag">Z-score 2σ</span>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon-wrap">💡</div>
+        <div class="feature-name">Insights Automáticos</div>
+        <div class="feature-desc">3 insights generados del dataset: hora pico, mejor día y cobertura total del análisis.</div>
+        <span class="tag">Auto-generated</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: CHATBOT -->
+  <div class="slide" data-index="4">
+    <div class="slide-header">
+      <div class="slide-tag">04 — Componente 2</div>
+      <h2 class="slide-title">Chatbot <span class="accent">Semántico</span></h2>
+    </div>
+    <div class="chat-flow">
+      <div class="chat-step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <div class="step-title">Usuario escribe en el chat del dashboard</div>
+          <div class="step-desc">El widget envía <code>POST { message, sessionId }</code> al webhook de n8n vía fetch</div>
+        </div>
+        <span class="step-badge">ChatWidget.tsx</span>
+      </div>
+      <div class="chat-step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <div class="step-title">n8n recibe y enruta al AI Agent node</div>
+          <div class="step-desc">Workflow: Webhook → AI Agent con system prompt que incluye todas las estadísticas del dataset</div>
+        </div>
+        <span class="step-badge">n8n Cloud</span>
+      </div>
+      <div class="chat-step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <div class="step-title">LLM procesa con contexto completo del dataset</div>
+          <div class="step-desc">Modelo 120B parámetros vía Groq — responde sobre disponibilidad, horas pico, días, anomalías</div>
+        </div>
+        <span class="step-badge">Groq API</span>
+      </div>
+      <div class="chat-step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <div class="step-title">Respuesta renderizada con Markdown en el chat</div>
+          <div class="step-desc">n8n retorna <code>{ output }</code> → el dashboard renderiza con react-markdown (tablas, negritas, listas)</div>
+        </div>
+        <span class="step-badge">react-markdown</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: HERRAMIENTAS AI -->
+  <div class="slide" data-index="5">
+    <div class="slide-header">
+      <div class="slide-tag">05 — Herramientas</div>
+      <h2 class="slide-title">Herramientas de <span class="accent">AI</span> Usadas</h2>
+    </div>
+    <div class="ai-cards">
+      <div class="ai-card">
+        <div class="ai-card-header">
+          <div class="ai-card-icon">🤖</div>
+          <div>
+            <div class="ai-card-name">Claude Code</div>
+            <div class="ai-card-type">AI Coding Assistant · Anthropic</div>
+          </div>
+        </div>
+        <div class="ai-card-desc">Usado para desarrollar todo el proyecto: procesamiento de CSVs, componentes React, lógica de detección de anomalías y configuración de Vercel.</div>
+        <div class="ai-why">
+          <div class="ai-why-label">Por qué</div>
+          <div class="ai-why-text">Genera código de producción entendiendo el contexto completo del proyecto. Reduce tiempo de implementación de horas a minutos manteniendo control total.</div>
+        </div>
+      </div>
+      <div class="ai-card">
+        <div class="ai-card-header">
+          <div class="ai-card-icon">⚡</div>
+          <div>
+            <div class="ai-card-name">n8n AI Agent</div>
+            <div class="ai-card-type">Workflow Orchestrator · n8n Cloud</div>
+          </div>
+        </div>
+        <div class="ai-card-desc">Orquesta el flujo del chatbot: recibe el mensaje vía webhook, lo pasa al LLM con el system prompt contextualizado, y retorna la respuesta al dashboard.</div>
+        <div class="ai-why">
+          <div class="ai-why-label">Por qué</div>
+          <div class="ai-why-text">Sin backend adicional. Fácil de iterar el system prompt visualmente. Separación clara entre el agente y el frontend.</div>
+        </div>
+      </div>
+      <div class="ai-card">
+        <div class="ai-card-header">
+          <div class="ai-card-icon">🧠</div>
+          <div>
+            <div class="ai-card-name">Groq LLM</div>
+            <div class="ai-card-type">Large Language Model · Groq Cloud</div>
+          </div>
+        </div>
+        <div class="ai-card-desc">Modelo de 120B parámetros para responder preguntas sobre el dataset con latencia ultra-baja gracias al hardware LPU de Groq.</div>
+        <div class="ai-why">
+          <div class="ai-why-label">Por qué</div>
+          <div class="ai-why-text">Inferencia extremadamente rápida, gratuito para prototipos — ideal para una prueba técnica con tiempo limitado.</div>
+        </div>
+      </div>
+      <div class="ai-card">
+        <div class="ai-card-header">
+          <div class="ai-card-icon">🎯</div>
+          <div>
+            <div class="ai-card-name">System Prompt Engineering</div>
+            <div class="ai-card-type">Context Injection · Manual</div>
+          </div>
+        </div>
+        <div class="ai-card-desc">El system prompt incluye todas las estadísticas del dataset: perfil horario de 24h, stats por día y reglas de comportamiento del agente.</div>
+        <div class="ai-why">
+          <div class="ai-why-label">Por qué</div>
+          <div class="ai-why-text">RAG sería overkill para 11 días de datos. Inyectar los stats en el prompt garantiza respuestas precisas sin infraestructura adicional.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: DECISIONES TÉCNICAS -->
+  <div class="slide" data-index="6">
+    <div class="slide-header">
+      <div class="slide-tag">06 — Razonamiento</div>
+      <h2 class="slide-title">Decisiones <span class="accent">Técnicas</span></h2>
+    </div>
+    <div class="decision-list">
+      <div class="decision-item">
+        <div><div class="decision-tech">Next.js + SSG</div><div class="decision-category">Frontend</div></div>
+        <div class="decision-reason">Los datos son históricos y no cambian en tiempo real, así que <strong>Static Site Generation</strong> es suficiente. El JSON procesado se sirve como archivo estático — cero endpoints, cero base de datos.</div>
+      </div>
+      <div class="decision-item">
+        <div><div class="decision-tech">Script de preprocesamiento</div><div class="decision-category">Data Pipeline</div></div>
+        <div class="decision-reason">201 CSVs en wide-format no se pueden parsear en el browser sin bloquear el hilo principal. Un <strong>script Node.js</strong> corre una vez, agrega a resolución de 1 minuto y genera un JSON de 358KB listo para consumir.</div>
+      </div>
+      <div class="decision-item">
+        <div><div class="decision-tech">Recharts</div><div class="decision-category">Visualización</div></div>
+        <div class="decision-reason">Librería React-nativa con soporte para <strong>composición declarativa</strong>. Permite customizar gradientes SVG, tooltips y reference lines sin salirse de JSX. D3 requeriría más código para el mismo resultado.</div>
+      </div>
+      <div class="decision-item">
+        <div><div class="decision-tech">n8n como backend del chat</div><div class="decision-category">AI Orchestration</div></div>
+        <div class="decision-reason">Evita crear un backend Express/FastAPI solo para el chatbot. <strong>n8n Cloud</strong> provee el webhook, el runtime del agente y la conexión al LLM en un solo flujo — mantenible sin código adicional.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: RESULTADOS -->
+  <div class="slide" data-index="7">
+    <div class="slide-header">
+      <div class="slide-tag">07 — Resultados</div>
+      <h2 class="slide-title">Qué se <span class="accent">Logró</span></h2>
+    </div>
+    <div class="results-top">
+      <div class="result-card"><div class="result-num">201</div><div class="result-unit">CSVs</div><div class="result-label">procesados automáticamente</div></div>
+      <div class="result-card"><div class="result-num">11K</div><div class="result-unit">data points</div><div class="result-label">resolución 1 minuto</div></div>
+      <div class="result-card"><div class="result-num">6</div><div class="result-unit">charts</div><div class="result-label">interactivos con filtros</div></div>
+      <div class="result-card"><div class="result-num">&lt;2s</div><div class="result-unit">load time</div><div class="result-label">en producción (Vercel)</div></div>
+    </div>
+    <div class="results-bottom">
+      <div class="insight-item">
+        <div class="insight-icon">⏰</div>
+        <div class="insight-text"><strong>Hora pico: 17:00 COT</strong> — promedio de 5,247,764 verificaciones. Patrón de alta actividad entre las 14h–18h.</div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon">📅</div>
+        <div class="insight-text"><strong>Viernes 6 de febrero</strong> fue el día de mayor disponibilidad: promedio 3,717,481 y pico de 6,194,660.</div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon">🚨</div>
+        <div class="insight-text"><strong>Anomalías detectadas automáticamente</strong> con Z-score &gt; 2σ — deduplicadas por ventanas de 30 minutos para reducir ruido.</div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon">💬</div>
+        <div class="insight-text"><strong>Chatbot semántico integrado</strong> responde preguntas sobre los datos en tiempo real con soporte Markdown completo.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: CIERRE -->
+  <div class="slide close-slide" data-index="8">
+    <h2 class="close-title">¡Listo para<br><span style="color:var(--rappi)">explorar!</span></h2>
+    <p class="close-sub">Dashboard en vivo con datos reales, chatbot conectado y detección automática de anomalías.</p>
+    <div class="links-row">
+      <div class="link-card primary">
+        <div class="link-card-label">🌐 Web desplegada</div>
+        <div class="link-card-url">rappi-dashboard-seven.vercel.app</div>
+      </div>
+      <div class="link-card secondary">
+        <div class="link-card-label">📧 Enviado a</div>
+        <div class="link-card-url">kiara.osorio@rappi.com<br>paula.rojas@rappi.com</div>
+      </div>
+    </div>
+    <div class="close-footer">Rappi Engineering · AI Interns 2026 · Prueba Técnica</div>
+  </div>
+
+</div><!-- /deck -->
+
+<div class="kbd-hint">
+  <span class="kbd">←</span><span class="kbd">→</span> navegar &nbsp;|&nbsp; <span class="kbd">Space</span> siguiente
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="btnPrev" onclick="go(-1)" disabled>‹</button>
+  <span class="slide-counter" id="counter">1 / 9</span>
+  <button class="nav-btn" id="btnNext" onclick="go(1)">›</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let cur = 0;
+  let animating = false;
+
+  function go(dir) {
+    if (animating) return;
+    const next = cur + dir;
+    if (next < 0 || next >= total) return;
+    animating = true;
+
+    const current = slides[cur];
+    const target = slides[next];
+
+    // Prepare target position before showing
+    if (dir > 0) {
+      target.classList.remove('from-left');
+      // target already has translateX(48px) by default
+    } else {
+      target.classList.add('from-left');
+      // force reflow so the class applies before transition
+      target.getBoundingClientRect();
+    }
+
+    // Exit current
+    current.classList.remove('active');
+    current.classList.add(dir > 0 ? 'exit-left' : 'exit-right');
+
+    // Enter target
+    target.classList.add('active');
+
+    cur = next;
+    update();
+
+    setTimeout(() => {
+      current.classList.remove('exit-left', 'exit-right');
+      target.classList.remove('from-left');
+      animating = false;
+    }, 420);
+  }
+
+  function update() {
+    document.getElementById('counter').textContent = `${cur + 1} / ${total}`;
+    document.getElementById('slideNumChip').textContent =
+      String(cur + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    document.getElementById('progress').style.width = `${((cur + 1) / total) * 100}%`;
+    document.getElementById('btnPrev').disabled = cur === 0;
+    document.getElementById('btnNext').disabled = cur === total - 1;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+
+  update();
+</script>
+</body>
+</html>

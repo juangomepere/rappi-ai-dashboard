@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ChatCircleDots, X } from '@phosphor-icons/react';
 import { useAvailabilityData } from '@/hooks/useAvailabilityData';
 import type { FilterState } from '@/lib/types';
 
@@ -29,12 +31,8 @@ export default function Dashboard() {
   const activeDays = data ? Object.keys(data.dailyStats).sort() : [];
 
   return (
-    <div
-      className={`flex min-h-screen flex-col bg-bg transition-all duration-300 ${
-        chatOpen ? 'pr-80' : 'pr-0'
-      }`}
-    >
-      <Header onChatToggle={() => setChatOpen(v => !v)} chatOpen={chatOpen} />
+    <div className="flex min-h-screen flex-col bg-bg">
+      <Header />
 
       <main className="mx-auto w-full max-w-screen-2xl flex-1 px-4 py-6 sm:px-6">
         {loading && <LoadingSkeleton />}
@@ -91,6 +89,32 @@ export default function Dashboard() {
       </main>
 
       <ChatWidget open={chatOpen} />
+
+      {/* Floating chat button */}
+      <AnimatePresence>
+        {!chatOpen && (
+          <motion.button
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+            onClick={() => setChatOpen(true)}
+            className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-rappi shadow-lg shadow-rappi/30 hover:scale-105 active:scale-95 transition-transform"
+          >
+            <ChatCircleDots size={26} weight="fill" className="text-white" />
+            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400 text-[8px] font-bold text-black">AI</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {chatOpen && (
+        <button
+          onClick={() => setChatOpen(false)}
+          className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-surface border border-border shadow-lg hover:scale-105 active:scale-95 transition-transform"
+        >
+          <X size={20} weight="bold" className="text-text-dim" />
+        </button>
+      )}
     </div>
   );
 }

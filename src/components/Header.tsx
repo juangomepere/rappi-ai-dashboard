@@ -1,14 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ChatCircleDots } from '@phosphor-icons/react';
 
-interface HeaderProps {
-  onChatToggle: () => void;
-  chatOpen: boolean;
-}
-
-export default function Header({ onChatToggle, chatOpen }: HeaderProps) {
+export default function Header() {
   const [dateLabel, setDateLabel] = useState('');
 
   useEffect(() => {
@@ -46,17 +40,6 @@ export default function Header({ onChatToggle, chatOpen }: HeaderProps) {
           {dateLabel && (
             <span className="hidden text-xs text-text-dim sm:block font-mono">{dateLabel}</span>
           )}
-          <button
-            onClick={onChatToggle}
-            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-              chatOpen
-                ? 'border-rappi/40 bg-rappi-dim text-rappi'
-                : 'border-border text-muted-fg hover:border-border-active hover:text-text'
-            }`}
-          >
-            <ChatCircleDots size={16} weight={chatOpen ? 'fill' : 'regular'} />
-            <span className="hidden sm:inline">AI Chat</span>
-          </button>
         </div>
       </div>
     </header>
